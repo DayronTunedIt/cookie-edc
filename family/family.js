@@ -6,6 +6,7 @@ const hex = /^[0-9a-f]{32}$/;
 const parts = location.hash.slice(1).split(".");
 const invited = parts.length === 4 && parts.slice(0,3).every(x=>hex.test(x)) && /^\d{13}$/.test(parts[3]);
 const landing = location.origin + location.pathname;
+const mapUrl = landing + "?v=3.1";
 const TTL = 10*60*1000, STALE = 90*1000;
 let peer, roomId, myName, invite, timer, endAt, watch, seq=0, own, map, ownPin, centered=false;
 const links = new Map();
@@ -24,11 +25,11 @@ $("openInvite").onclick=()=>{
   try {
     const u=new URL($("pasted").value.trim());
     if(u.origin+u.pathname!==landing || !/^#[0-9a-f]{32}(\.[0-9a-f]{32}){2}\.\d{13}$/.test(u.hash)) throw Error();
-    location.replace(landing+u.hash); location.reload();
+    location.replace(mapUrl+u.hash); location.reload();
   }catch{say("Paste the full Cookie family invite link.");}
 };
 $("inviteApp").onclick=async()=>{
-  try{ if(navigator.share) await navigator.share({title:"Cookie EDC",text:"Join me on Cookie Family map",url:landing});
+  try{ if(navigator.share) await navigator.share({title:"Cookie EDC",text:"Join me on Cookie Family map",url:mapUrl});
        else location.href="sms:?body="+encodeURIComponent("Join me on Cookie Family map: "+landing);}
   catch(e){if(e.name!=="AbortError") say("Share this page from your browser menu.");}
 };
@@ -117,7 +118,7 @@ function drop(s) {
 }
 function leave() {
   stopSharing(); clearInvite(); for(const s of [...links.values()]) drop(s);
-  if(peer) peer.destroy(); clearInterval(timer); location.replace(landing);
+  if(peer) peer.destroy(); clearInterval(timer); location.replace(mapUrl);
 }
 function connect(conn) {
   if(links.has(conn.peer) || links.size>=12) {conn.close();return;}
@@ -232,7 +233,7 @@ showSaved();
 $("invite").onclick=()=>{
   if(invite && Date.now()<invite.exp) {say("Use Send invite link for the current invitation."); return;}
   const exp=Date.now()+TTL; invite={ticket:token(),proof:token(),exp};
-  invite.url=landing+"#"+[roomId,invite.ticket,invite.proof,exp].join(".");
+  invite.url=mapUrl+"#"+[roomId,invite.ticket,invite.proof,exp].join(".");
   $("inviteInfo").textContent="One guest per link. Expires in 10 minutes. Keep the map open to approve them.";
   for(const id of ["send","copy","inviteInfo"]) $(id).hidden=false;
   say("Send the invite, then return here to approve the request."); refresh();
@@ -297,4 +298,4 @@ $("leave").onclick=leave;
 document.addEventListener("visibilitychange",()=>{if(document.hidden && sharing) stopSharing("Sharing paused when you left this screen. Tap Share my location to resume.");
   if(!document.hidden && map && peer?.disconnected && !peer.destroyed) peer.reconnect();});
 window.addEventListener("pagehide",()=>{stopSharing();if(peer)peer.destroy();});
-window.addEventListener("pageshow",e=>{if(e.persisted) location.replace(landing);});
+window.addEventListener("pageshow",e=>{if(e.persisted) location.replace(mapUrl);});
