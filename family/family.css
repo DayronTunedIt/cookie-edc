@@ -10,3 +10,8 @@ button.alt,#openApp{background:#2f5068;color:white}button:disabled{opacity:.55}a
 ul{list-style:none;padding:0}li{margin:.4rem 0}small,footer{color:#b2c4d1}footer{font-size:13px;margin:18px 0}
 #map{height:clamp(220px,40vh,440px);background:#d6e2df;border-radius:10px;isolation:isolate}
 #pending:not(:empty){border:1px solid #adc1cd;border-radius:9px;padding:10px}.leaflet-tooltip{font:600 13px system-ui}
+
+.where{margin-top:16px}
+#people li,#savedList li{padding:8px 0;border-bottom:1px solid #355169}
+#people li>span,#savedList li>span{display:block;font-weight:600}
+#gps{min-height:1.5em}

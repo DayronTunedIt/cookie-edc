@@ -3,13 +3,14 @@
 <meta name="referrer" content="no-referrer-when-downgrade">
 <meta name="theme-color" content="#102538"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Family map · Cookie EDC</title>
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="family.css">
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="family.css?v=3">
 </head><body><main>
 <header><span class="brand">Cookie EDC</span><h1>Family map</h1></header>
 <p role="status" id="status"></p>
 <section id="setup">
 <h2 id="welcome">Meet on the map</h2><p id="intro">Invite someone to a live map. Each person chooses whether to share their location.</p>
 <label for="name">Your display name</label><input id="name" maxlength="32" autocomplete="given-name" placeholder="Your name">
+<div id="saved" hidden><h2>Your people</h2><ul id="savedList"></ul></div>
 <button id="join">Start a map</button>
 <details><summary>Have an invite link?</summary><label for="pasted">Paste your family invite</label><input type="url" id="pasted" autocomplete="off" autocapitalize="none"><button class="alt" id="openInvite">Open invite</button></details>
 <details><summary>Invite someone to Cookie</summary><p>Send Family map to someone on iPhone or Android. They can use it in their browser. On iPhone, Safari’s Share → Add to Home Screen keeps it handy.</p><button class="alt" id="inviteApp">Share Cookie</button></details>
@@ -19,8 +20,9 @@
 <p id="inviteInfo" hidden></p><button class="alt" id="send" hidden>Send invite link</button><button class="alt" id="copy" hidden>Copy link</button>
 <div id="pending" aria-live="polite"></div><button class="alt" id="retry" hidden>Retry connection</button><ul id="people"></ul>
 <div id="map" aria-label="Live family location map"></div>
-<p id="gps">Your location is off.</p><button id="share" disabled>Share my location</button>
+<h2 class="where">Your location</h2>
+<p id="gps" role="status">Find yourself on the map, or share after someone connects.</p><button class="alt" id="locate">Find me</button><button id="share" disabled>Share my location</button>
 <button class="alt" id="leave">Leave map</button>
 </section>
-<footer>Keep this map open for live updates. Sharing stops when you leave. <a href="../index.html">Privacy</a></footer>
-</main><script src="vendor/leaflet.js"></script><script src="vendor/peer.min.js"></script><script src="family.js?v=2"></script></body></html>
+<footer>Keep both maps open for live updates. Switching apps or locking the screen pauses sharing. <a href="../index.html">Privacy</a></footer>
+</main><script src="vendor/leaflet.js"></script><script src="vendor/peer.min.js"></script><script src="saved.js?v=1"></script><script src="family.js?v=3"></script></body></html>
