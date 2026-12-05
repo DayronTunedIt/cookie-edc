@@ -9,6 +9,7 @@ const landing = location.origin + location.pathname;
 const TTL = 10*60*1000, STALE = 90*1000;
 let peer, roomId, myName, invite, timer, endAt, watch, seq=0, own, map, ownPin, centered=false;
 const links = new Map();
+let guestMessage = "Connecting to the person who invited you…";
 if (invited) {
   $("welcome").textContent = "Join a family map";
   $("intro").textContent = "Accept the invite to request access. Your location stays off until you turn it on.";
@@ -52,7 +53,7 @@ function refresh() {
     if(s.stage==="waiting" && !invited) {
       $("pending").append(textNode(s.name+" wants to join. Allow them to see your location whenever sharing is on?"),button("Allow",()=>{
         if(!invite || invite!==s.inv || Date.now()>invite.exp) return drop(s);
-        clearInvite(); s.stage="live"; send(s,{t:"accepted",name:myName}); if(own && Date.now()-own.ts<STALE) send(s,{t:"pos",...own}); refresh();
+        clearInvite(); s.stage="live"; say("Connected. You can now share your location."); send(s,{t:"accepted",name:myName}); if(own && Date.now()-own.ts<STALE) send(s,{t:"pos",...own}); refresh();
       }),button("Decline",()=>drop(s)));
     }
     if(s.stage!=="live") continue;
@@ -62,7 +63,13 @@ function refresh() {
     if(fresh) item.append(button("Show",()=>map.setView([s.pos.lat,s.pos.lon],15)));
     item.append(button("Disconnect",()=>drop(s))); $("people").append(item);
   }
-  if(!$("people").children.length) $("people").append(textNode("Waiting for a connection."));
+  const connected = [...links.values()].some(s=>s.stage==="live");
+  $("share").disabled = !connected;
+  $("retry").hidden = !invited || links.size>0 || Date.now()>Number(parts[3]);
+  if(!connected && !$("pending").children.length) {
+    const hostMessage = invite ? "Keep this map open. Tap Allow here when their name appears." : "Tap Add someone to invite a person to this map.";
+    $("people").append(textNode(invited ? guestMessage : hostMessage));
+  }
 }
 function clearInvite() {
   invite=null; for(const id of ["send","copy","inviteInfo"]) $(id).hidden=true;
@@ -79,7 +86,10 @@ function drop(s) {
   links.delete(s.conn.peer); clearTimeout(s.timeout); if(s.pin) s.pin.remove();
   s.conn.close();
   if(![...links.values()].some(l=>l.stage==="live") && watch!=null) stopSharing();
-  if(invited) say("Connection ended. Leave the map and ask for a new invite.");
+  if(invited) {
+    guestMessage = s.stage==="live" || Date.now()>Number(parts[3]) ? "Ask for a fresh invite to reconnect." : "Keep the host’s map open and retry, or ask for a fresh invite.";
+    say(guestMessage);
+  }
   refresh();
 }
 function leave() {
@@ -89,7 +99,7 @@ function leave() {
 function connect(conn) {
   if(links.has(conn.peer) || links.size>=12) {conn.close();return;}
   const s={conn,stage:"handshake",name:"",inv:invite}; links.set(conn.peer,s);
-  s.timeout=setTimeout(()=>{if(s.stage!=="live") drop(s);},120000);
+  s.timeout=setTimeout(()=>{if(s.stage==="handshake") drop(s);},25000);
   conn.on("open",()=>{
     if(invited) send(s,{t:"join",ticket:parts[1],name:myName});
   });
@@ -102,7 +112,8 @@ function connect(conn) {
     }
     if(invited && s.stage==="handshake" && msg.t==="verified") {
       if(msg.proof!==parts[2]) return drop(s);
-      s.stage="waiting"; say("Waiting for the person who invited you to approve."); return;
+      s.stage="waiting"; guestMessage="Your request arrived. Ask the person who invited you to tap Allow on their phone.";
+      say(guestMessage); refresh(); return;
     }
     if(invited && s.stage==="waiting" && msg.t==="accepted") {
       s.name=String(msg.name||"Host").slice(0,32); s.stage="live"; say("Connected. You can now share your location."); refresh(); return;
@@ -126,6 +137,7 @@ $("join").onclick=()=>{
   peer.on("connection",c=>{if(invited || !invite) c.close(); else connect(c);});
   peer.on("error",()=>{say("Couldn’t connect. Check your connection and ask for a fresh invite if needed.");if($("room").hidden){peer.destroy();$("join").disabled=false;}});
   peer.on("open",()=>{
+    if(map) {if(!invited && invite) say("Back online. Keep this map open for the join request.");return;}
     $("setup").hidden=true; $("room").hidden=false; $("invite").hidden=invited;
     map=L.map("map").setView([20,0],1);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
@@ -134,17 +146,25 @@ $("join").onclick=()=>{
     endAt=Date.now()+3600000; refresh();
     timer=setInterval(()=>{
       if(Date.now()>=endAt) return leave();
-      if(invite && Date.now()>invite.exp) {clearInvite();say("Invite expired. Choose Add someone for a new link.");}
+      if(invited && Date.now()>Number(parts[3])) { for(const s of links.values()) if(s.stage!=="live") drop(s); }
+      if(invite && Date.now()>invite.exp) {for(const s of links.values()) if(s.stage!=="live") drop(s); clearInvite();say("Invite expired. Choose Add someone for a new link.");}
       refresh();
     },5000);
   });
   peer.on("disconnected",()=>{if(!peer.destroyed) say("Signaling disconnected. Start a new map if an invite fails.");});
 };
 $("invite").onclick=()=>{
+  if(invite && Date.now()<invite.exp) {say("Use Send invite link for the current invitation."); return;}
   const exp=Date.now()+TTL; invite={ticket:token(),proof:token(),exp};
   invite.url=landing+"#"+[roomId,invite.ticket,invite.proof,exp].join(".");
   $("inviteInfo").textContent="One guest per link. Expires in 10 minutes. Keep the map open to approve them.";
   for(const id of ["send","copy","inviteInfo"]) $(id).hidden=false;
+  say("Send the invite, then return here to approve the request."); refresh();
+};
+$("retry").onclick=()=>{
+  if(!invited || links.size || Date.now()>Number(parts[3])) return;
+  if(peer.disconnected) {peer.reconnect(); say("Reconnecting. Tap Retry connection when online."); return;}
+  guestMessage="Requesting access again…"; say(guestMessage); connect(peer.connect(roomId,{reliable:true})); refresh();
 };
 function inviteText(){return "Join my Cookie EDC family map. Open the link, enter your name and tap Accept invite.";}
 $("send").onclick=async()=>{
@@ -169,6 +189,7 @@ $("share").onclick=()=>{
   {enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 };
 $("leave").onclick=leave;
-document.addEventListener("visibilitychange",()=>{if(document.hidden && watch!=null) stopSharing();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden && watch!=null) stopSharing();
+  if(!document.hidden && map && peer?.disconnected && !peer.destroyed) peer.reconnect();});
 window.addEventListener("pagehide",()=>{stopSharing();if(peer)peer.destroy();});
 window.addEventListener("pageshow",e=>{if(e.persisted) location.replace(landing);});
