@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<meta name="theme-color" content="#102538"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Family map · Cookie EDC</title>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="family.css">
+</head><body><main>
+<header><span class="brand">Cookie EDC</span><h1>Family map</h1></header>
+<section id="setup">
+<h2 id="welcome">Meet on the map</h2><p id="intro">Invite someone to a live map. Each person chooses whether to share their location.</p>
+<label for="name">Your display name</label><input id="name" maxlength="32" autocomplete="given-name" placeholder="Your name">
+<button id="join">Start a map</button>
+<details><summary>Have an invite link?</summary><label for="pasted">Paste your family invite</label><input type="url" id="pasted" autocomplete="off" autocapitalize="none"><button class="alt" id="openInvite">Open invite</button></details>
+<details><summary>Invite someone to Cookie</summary><p>Send Family map to someone on iPhone or Android. They can use it in their browser. On iPhone, Safari’s Share → Add to Home Screen keeps it handy.</p><button class="alt" id="inviteApp">Share Cookie</button></details>
+</section>
+<section id="room" hidden>
+<div class="row"><h2>People</h2><button class="alt" id="invite">Add someone</button></div>
+<p id="inviteInfo" hidden></p><button class="alt" id="send" hidden>Send invite link</button><button class="alt" id="copy" hidden>Copy link</button>
+<div id="pending"></div><ul id="people"></ul>
+<div id="map" aria-label="Live family location map"></div>
+<p id="gps">Your location is off.</p><button id="share">Share my location</button>
+<button class="alt" id="leave">Leave map</button>
+</section><p role="status" id="status"></p>
+<footer>Keep this map open for live updates. Sharing stops when you leave. <a href="../index.html">Privacy</a></footer>
+</main><script src="vendor/leaflet.js"></script><script src="vendor/peer.min.js"></script><script src="family.js"></script></body></html>
