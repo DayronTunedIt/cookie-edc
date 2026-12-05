@@ -5,7 +5,7 @@
 </head><body><main><header><span class="brand">Cookie EDC</span><h1>Family invite</h1></header>
 <section><p id="state">Open the invite from the person you want to pair with.</p>
 <div id="invite" hidden><label for="code">Your invitation code</label><input id="code" readonly>
-<button id="copy">Copy invite code</button></div></section>
+<button id="copy">Copy invite code</button><a href="cookieedc://family">Open Cookie</a></div></section>
 </main><script>
 const code=location.hash.slice(1);
 if (/^[0-9a-f]{32}$/i.test(code)) {
